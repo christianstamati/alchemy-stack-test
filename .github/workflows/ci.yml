@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: voidzero-dev/setup-vp@b6db2c86af17df7c543412fc81de498160dca646 # v1.23.0
+        with:
+          node-version: "24"
+          cache: true
+      - run: vp check
+      - run: vp test

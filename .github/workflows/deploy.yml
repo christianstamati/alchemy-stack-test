@@ -1,0 +1,38 @@
+name: Deploy
+
+# Every merge to main deploys prod. Only jobs in the `production`
+# environment can assume the deploy role (see docs/adr/0006).
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: production
+      url: https://fullstackaws.dev
+    steps:
+      - uses: actions/checkout@v6
+      - uses: voidzero-dev/setup-vp@b6db2c86af17df7c543412fc81de498160dca646 # v1.23.0
+        with:
+          node-version: "24"
+          cache: true
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-duration-seconds: 3600
+      - name: Deploy
+        working-directory: infra
+        run: ./node_modules/.bin/alchemy deploy src/app.ts --stage prod --yes --no-input
