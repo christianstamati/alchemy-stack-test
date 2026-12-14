@@ -5,6 +5,8 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { useMutation } from "convex/react"
 import { ConvexError } from "convex/values"
+import type { Id } from "@workspace/backend/dataModel"
+import { Trash2 } from "lucide-react"
 import { api } from "@workspace/backend/api"
 import { Button } from "@workspace/ui/components/button"
 
@@ -23,6 +25,7 @@ const inputClass =
 function App() {
   const { data: messages } = useSuspenseQuery(messagesQuery)
   const sendMessage = useMutation(api.messages.send)
+  const removeMessage = useMutation(api.messages.remove)
   const [author, setAuthor] = useState("")
   const [body, setBody] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -44,6 +47,15 @@ function App() {
     }
   }
 
+  async function handleRemove(id: Id<"messages">) {
+    setError(null)
+    try {
+      await removeMessage({ id })
+    } catch {
+      setError("Could not delete message")
+    }
+  }
+
   return (
     <main className="mx-auto flex min-h-svh max-w-xl flex-col gap-6 p-6">
       <h1 className="text-lg font-medium">Messages</h1>
@@ -53,9 +65,19 @@ function App() {
           <li className="text-muted-foreground">No messages yet.</li>
         ) : (
           messages.map((message) => (
-            <li key={message._id}>
-              <span className="font-medium">{message.author}:</span>{" "}
-              {message.body}
+            <li key={message._id} className="group flex items-start gap-2">
+              <p className="flex-1">
+                <span className="font-medium">{message.author}:</span>{" "}
+                {message.body}
+              </p>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={`Delete message from ${message.author}`}
+                onClick={() => handleRemove(message._id)}
+              >
+                <Trash2 />
+              </Button>
             </li>
           ))
         )}

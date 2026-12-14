@@ -76,6 +76,33 @@ describe("messages", () => {
     expect(messages.at(-1)?.body).toBe(`#${LIST_LIMIT + 4}`)
   })
 
+  test("remove deletes only the given message", async () => {
+    const t = convexTest(schema, modules)
+    const first = await t.mutation(api.messages.send, {
+      author: "Sarah",
+      body: "Hi!",
+    })
+    await t.mutation(api.messages.send, { author: "Tom", body: "Hey!" })
+
+    await t.mutation(api.messages.remove, { id: first })
+
+    expect(await t.query(api.messages.list, {})).toMatchObject([
+      { author: "Tom", body: "Hey!" },
+    ])
+  })
+
+  test("remove is a no-op for a message that is already gone", async () => {
+    const t = convexTest(schema, modules)
+    const id = await t.mutation(api.messages.send, {
+      author: "Sarah",
+      body: "Hi!",
+    })
+    await t.mutation(api.messages.remove, { id })
+
+    await expect(t.mutation(api.messages.remove, { id })).resolves.toBeNull()
+    expect(await t.query(api.messages.list, {})).toEqual([])
+  })
+
   test("send rejects arguments that fail validation", async () => {
     const t = convexTest(schema, modules)
     await expect(
