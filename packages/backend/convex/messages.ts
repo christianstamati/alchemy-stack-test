@@ -41,3 +41,16 @@ export const send = mutation({
     return await ctx.db.insert("messages", { author, body })
   },
 })
+
+/** Deletes a message. Deleting one that is already gone is a no-op. */
+export const remove = mutation({
+  args: { id: v.id("messages") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const message = await ctx.db.get(args.id)
+    if (message !== null) {
+      await ctx.db.delete(args.id)
+    }
+    return null
+  },
+})
