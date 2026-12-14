@@ -13,7 +13,7 @@ Alchemy records every resource it creates, including encrypted secrets (the Conv
 
 - **Code location:** a dedicated `infra/` workspace package containing two stacks:
   - `infra/src/bootstrap.ts`, deployed once by a human. It holds the hosted zone, the GitHub OIDC provider, the CI deploy role and the AWS Budget.
-  - `infra/src/app.ts`, deployed by CI. It holds Convex, the web app, backups, alarms and the admin key parameter.
+  - `infra/src/app.ts`, deployed by CI. It holds Convex, the web app and the admin key parameter.
 - **Versions:** `alchemy`, `@alchemy.run/aws` and `@alchemy.run/convex` are pinned at exactly `2.0.0-beta.88`. Upgrades are deliberate PRs.
 - **State:** `AWS.state()` in `personal-prod`: a DynamoDB table `alchemy-state`, an S3 bucket for large records, and the KMS key `alias/alchemy-state`.
 - **The state store is not created by a stack.** It is created once with `alchemy state bootstrap --backend aws`; CI won't create it. Both stacks keep their state in it. Likewise `alchemy provider aws bootstrap` creates the assets bucket Lambda deploys upload to.

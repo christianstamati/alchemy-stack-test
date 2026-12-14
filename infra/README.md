@@ -14,13 +14,13 @@ Infrastructure for prod, written with [Alchemy](https://alchemy.run) `2.0.0-beta
 | Convex API          | `https://cloud.fullstackaws.dev`                                   |
 | Convex HTTP actions | `https://site.fullstackaws.dev`                                    |
 | Convex admin key    | SSM SecureString `/convex/prod/admin-key`                          |
-| Alerts              | SNS topic `prod-alerts` (alarms and budget)                        |
+| Alerts              | SNS topic `prod-alerts` (budget only, for now)                     |
 
 Files:
 
 - `src/config.ts`: account, domain, names and the pinned Convex image, shared by both stacks.
 - `src/bootstrap.ts`: hosted zone, alerts topic, GitHub OIDC provider, `github-deploy-prod` role with its deny guardrail, AWS Budget. Deployed by a human, rarely.
-- `src/app.ts`: Convex platform, backend and functions, web app, AWS Backup plan, alarms, admin key parameter. Deployed by CI on every merge to `main`.
+- `src/app.ts`: Convex platform, backend and functions, web app, admin key parameter, web Lambda log retention. Deployed by CI on every merge to `main`.
 
 ## Normal flow
 
@@ -165,29 +165,23 @@ The image is pinned to `ghcr.io/convex/convex-backend:latest@sha256:<digest>` in
 
 3. Open a PR that changes only the digest, and merge it.
 
-## Backups and restore
+## Backups
 
-- AWS Backup takes a daily RDS snapshot at 03:00 UTC, kept 14 days, in the stack's backup vault.
-- Convex file storage is not backed up.
-- A restore creates a **new** RDS instance; it doesn't overwrite the current one. The procedure for pointing Convex at a restored instance is still to be written and tested.
+Deferred (see [ADR 0009](../docs/adr/0009-defer-backups-and-alarms.md)). The only protection today is what RDS does by default: automated backups kept 1 day, and a final snapshot if the database is ever deleted (deletion protection is on). Take a manual snapshot before anything risky, as in [Upgrading the Convex backend](#upgrading-the-convex-backend). Convex file storage is not backed up.
 
 ## Monitoring and cost
 
-- Alarms publish to `prod-alerts`:
-  - Convex backend has no running task (5 minutes)
-  - Convex backend, or its load balancer, returns 10+ 5xx responses in 5 minutes
-  - RDS CPU above 80% for 15 minutes, or free storage below 2 GiB
-  - web Lambda has 5+ errors in 5 minutes
+- No CloudWatch alarms for now (see [ADR 0009](../docs/adr/0009-defer-backups-and-alarms.md)); nothing tells you if prod goes down.
 - Logs for the Convex task and the web Lambda are kept 30 days.
 - AWS Budget `prod-monthly`: $150/month, alerting at 80% and 100% actual and 100% forecast.
 
 Approximate monthly cost (estimates, before traffic):
 
-| Item                                    | ~USD/month |
-| --------------------------------------- | ---------- |
-| NAT gateway                             | 35         |
-| Convex task (1 vCPU / 2 GB)             | 30         |
-| Application Load Balancer               | 20         |
-| RDS `db.t4g.micro`, 20 GiB              | 15         |
-| Lambda, CloudFront, S3, backups, alarms | a few      |
-| **Total**                               | **~100**   |
+| Item                        | ~USD/month |
+| --------------------------- | ---------- |
+| NAT gateway                 | 35         |
+| Convex task (1 vCPU / 2 GB) | 30         |
+| Application Load Balancer   | 20         |
+| RDS `db.t4g.micro`, 20 GiB  | 15         |
+| Lambda, CloudFront, S3      | a few      |
+| **Total**                   | **~100**   |
