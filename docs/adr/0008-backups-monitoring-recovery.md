@@ -1,6 +1,6 @@
 # 0008. Backups, monitoring, and recovery
 
-- Status: Partly superseded by [0009](0009-defer-backups-and-alarms.md): the AWS Backup plan and the CloudWatch alarms are removed. Log retention, the budget and the recovery rules still stand.
+- Status: Partly superseded by [0009](0009-defer-backups-and-alarms.md): the AWS Backup plan and the CloudWatch alarms are removed. Log retention is removed by [0010](0010-teardown-switch-and-default-log-retention.md). The budget and the recovery rules still stand.
 - Date: 2026-12-14
 
 ## Context

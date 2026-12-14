@@ -19,7 +19,7 @@ Alchemy deletes them on the next deploy because they are no longer declared.
 
 Kept:
 
-- 30-day log retention for the Convex task and the web Lambda
+- 30-day log retention for the Convex task and the web Lambda (removed later by [0010](0010-teardown-switch-and-default-log-retention.md))
 - the `prod-alerts` SNS topic and the $150 budget (bootstrap stack)
 - RDS deletion protection, and the recovery rules from 0008 (fix forward, break-glass)
 

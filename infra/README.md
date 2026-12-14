@@ -20,7 +20,7 @@ Files:
 
 - `src/config.ts`: account, domain, names and the pinned Convex image, shared by both stacks.
 - `src/bootstrap.ts`: hosted zone, alerts topic, GitHub OIDC provider, `github-deploy-prod` role with its deny guardrail, AWS Budget. Deployed by a human, rarely.
-- `src/app.ts`: Convex platform, backend and functions, web app, admin key parameter, web Lambda log retention. Deployed by CI on every merge to `main`.
+- `src/app.ts`: Convex platform, backend and functions, web app, admin key parameter. Deployed by CI on every merge to `main`.
 
 ## Normal flow
 
@@ -150,6 +150,21 @@ AWS_REGION=eu-central-1 $A deploy src/app.ts --stage prod --profile prod
 
 Afterwards, note in the relevant PR or issue that a manual deploy happened and why.
 
+## Tearing down and rebuilding the app stack
+
+Deletes all prod data (database, buckets, the admin key) and everything in `src/app.ts`. The bootstrap stack (zone, deploy role, budget, alerts topic) and the state store stay. Run from a clean checkout of `origin/main`, as for break-glass.
+
+```bash
+cd infra
+export AWS_REGION=eu-central-1
+# 1. Lift deletion protection on the database and allow non-empty buckets to go.
+ALLOW_DESTROY=1 $A deploy src/app.ts --stage prod --profile prod --yes
+# 2. Delete the stack.
+ALLOW_DESTROY=1 $A destroy src/app.ts --stage prod --profile prod --yes
+```
+
+To rebuild, run the `Deploy` workflow on `main` (`gh workflow run deploy.yml --ref main`) or merge any PR. The new backend starts with an empty database and a new admin key.
+
 ## Upgrading the Convex backend
 
 The image is pinned to `ghcr.io/convex/convex-backend:latest@sha256:<digest>` in `src/config.ts`. There is no scheduled upgrade. If you do upgrade:
@@ -172,7 +187,7 @@ Deferred (see [ADR 0009](../docs/adr/0009-defer-backups-and-alarms.md)). The onl
 ## Monitoring and cost
 
 - No CloudWatch alarms for now (see [ADR 0009](../docs/adr/0009-defer-backups-and-alarms.md)); nothing tells you if prod goes down.
-- Logs for the Convex task and the web Lambda are kept 30 days.
+- Logs for the Convex task and the web Lambda are kept forever (CloudWatch default); see [ADR 0010](../docs/adr/0010-teardown-switch-and-default-log-retention.md).
 - AWS Budget `prod-monthly`: $150/month, alerting at 80% and 100% actual and 100% forecast.
 
 Approximate monthly cost (estimates, before traffic):
