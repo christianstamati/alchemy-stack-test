@@ -11,7 +11,7 @@
 import * as AWS from "@alchemy.run/aws"
 import * as Convex from "@alchemy.run/convex/aws"
 import * as Alchemy from "alchemy"
-import * as Output from "alchemy/Output"
+import * as Config from "effect/Config"
 import * as Effect from "effect/Effect"
 import {
   ADMIN_KEY_PARAMETER,
@@ -24,13 +24,20 @@ export default Alchemy.Stack(
   "App",
   { providers: Convex.providers(), state: AWS.state() },
   Effect.gen(function* () {
+    // Off by default. `ALLOW_DESTROY=1` lifts deletion protection on the
+    // database and lets non-empty buckets be deleted, so a following
+    // `alchemy destroy` can tear the stack down. See infra/README.md.
+    const allowDestroy = yield* Config.Boolean("ALLOW_DESTROY").pipe(
+      Config.withDefault(false)
+    )
+
     // Network, load balancer, wildcard certificate, buckets and Postgres.
     // Typed as Inputs because it is usually read from another stack; in the
     // same stack its fields are Outputs, which Backend accepts as they are.
     const platform = (yield* Convex.Platform("Convex", {
       domain: DOMAIN,
       db: { engine: "postgres", instanceClass: "db.t4g.micro", storage: 20 },
-      deletionProtection: true,
+      deletionProtection: !allowDestroy,
       tags: TAGS,
     })) as Convex.PlatformHandle
 
@@ -39,7 +46,7 @@ export default Alchemy.Stack(
       platform,
       image: CONVEX_BACKEND_IMAGE,
       production: true,
-      logRetention: "30 days",
+      deletionProtection: !allowDestroy,
       tags: TAGS,
     })
 
@@ -69,12 +76,7 @@ export default Alchemy.Stack(
       memo: false,
       // Inlined at build time; the pushed URL makes the site wait for Functions.
       env: { VITE_CONVEX_URL: functions.url },
-      tags: TAGS,
-    })
-
-    yield* AWS.Logs.LogGroup("WebsiteServerLogs", {
-      logGroupName: Output.interpolate`/aws/lambda/${website.server!.functionName}`,
-      retention: "30 days",
+      forceDestroy: allowDestroy,
       tags: TAGS,
     })
 

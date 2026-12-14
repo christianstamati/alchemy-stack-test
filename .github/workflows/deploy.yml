@@ -5,6 +5,9 @@ name: Deploy
 on:
   push:
     branches: [main]
+  # Redeploy main by hand (e.g. after a teardown). The production
+  # environment still only accepts runs from main.
+  workflow_dispatch:
 
 permissions:
   contents: read
