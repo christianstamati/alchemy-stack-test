@@ -16,9 +16,9 @@ A merge can change infrastructure, Convex functions (`packages/backend/convex`) 
 1. `Convex.Platform`: network, load balancer, RDS, buckets.
 2. `Convex.Backend`: the ECS service.
 3. `Convex.Functions`: pushes the schema and functions; schema validation failures stop the deploy here.
-4. `TanStackStart`: builds and ships the web app.
+4. `TanStackStart`: builds and ships the web app. Its `VITE_CONVEX_URL` is the URL `Convex.Functions` pushed to, so the site waits for the push and never builds if it fails.
 
-**Convex image:** `ghcr.io/convex/convex-backend:latest@sha256:<digest>`, the digest of `latest` when the stack is first written. It is a constant in `infra/src/app.ts`. There is no planned upgrade process. The image is pulled from ghcr.io through the NAT gateway (`mirror` off), so deploys don't need Docker.
+**Convex image:** `ghcr.io/convex/convex-backend:latest@sha256:<digest>`, the digest of `latest` when the stack is first written. It is a constant in `infra/src/config.ts`. There is no planned upgrade process. The image is pulled from ghcr.io through the NAT gateway (`mirror` off), so deploys don't need Docker.
 
 **Human access:** no hosted dashboard. The app stack writes the admin key to the SSM SecureString `/convex/prod/admin-key`, readable by `ProdAdmin` and CI. Humans run the dashboard image or the Convex CLI locally (see `infra/README.md`).
 

@@ -22,7 +22,8 @@
   },
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "infra"
   ],
   "overrides": {
     "vite": "catalog:"

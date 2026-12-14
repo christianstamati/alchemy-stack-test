@@ -2,8 +2,6 @@
 
 Infrastructure for prod, written with [Alchemy](https://alchemy.run) `2.0.0-beta.88`. The decisions behind it are in [`docs/adr`](../docs/adr/README.md).
 
-> **Status:** this runbook was written before the infrastructure code. The `vp run infra#…` scripts and stack files it names land with the `infra/` package; treat commands as the intended interface and fix this file if the code ends up differing.
-
 ## At a glance
 
 | What                | Where                                                              |
@@ -16,42 +14,52 @@ Infrastructure for prod, written with [Alchemy](https://alchemy.run) `2.0.0-beta
 | Convex API          | `https://cloud.fullstackaws.dev`                                   |
 | Convex HTTP actions | `https://site.fullstackaws.dev`                                    |
 | Convex admin key    | SSM SecureString `/convex/prod/admin-key`                          |
+| Alerts              | SNS topic `prod-alerts` (alarms and budget)                        |
 
-Stacks:
+Files:
 
-- `src/bootstrap.ts`: hosted zone, GitHub OIDC provider, `github-deploy-prod` role with its deny guardrail, AWS Budget. Deployed by a human, rarely.
+- `src/config.ts`: account, domain, names and the pinned Convex image, shared by both stacks.
+- `src/bootstrap.ts`: hosted zone, alerts topic, GitHub OIDC provider, `github-deploy-prod` role with its deny guardrail, AWS Budget. Deployed by a human, rarely.
 - `src/app.ts`: Convex platform, backend and functions, web app, AWS Backup plan, alarms, admin key parameter. Deployed by CI on every merge to `main`.
 
 ## Normal flow
 
 1. Develop locally against local Convex (`vp run dev`).
-2. Open a PR. `vp check` and `vp test` must pass.
-3. Squash-merge into `main`. The `deploy` workflow runs `alchemy deploy --stage prod` in the `production` environment.
+2. Open a PR. The `check` job (`vp check`, `vp test`) must pass.
+3. Squash-merge into `main`. The `Deploy` workflow runs `alchemy deploy src/app.ts --stage prod` in the `production` environment.
 
-Nobody deploys prod by hand, except under [break-glass](#break-glass-deploy).
+Nobody deploys the app stack by hand, except under [break-glass](#break-glass-deploy).
 
-## One-time bootstrap
+## Local setup for humans
 
-Run once, in order, from a clean checkout of `main`.
+Every command below runs from `infra/` with an Alchemy profile that points at the `personal-prod` SSO profile. Create it once:
 
 ```bash
 aws sso login --sso-session personal
-export AWS_PROFILE=personal-prod AWS_REGION=eu-central-1
+cd infra
+./node_modules/.bin/alchemy profile create prod
+./node_modules/.bin/alchemy profile edit --profile prod --add AWS --method sso --set ssoProfile=personal-prod
+export AWS_REGION=eu-central-1
 ```
 
-1. **Create the state store.** Creates the `alchemy-state` table, its S3 bucket and the `alias/alchemy-state` KMS key. CI refuses to create these, so this must run first.
+`A=./node_modules/.bin/alchemy` below is shorthand for the local CLI.
+
+## One-time bootstrap
+
+Already done for this account on 2026-12-14. Kept here to rebuild from scratch.
+
+1. **Create the state store and the assets bucket.** CI refuses to create either.
 
    ```bash
-   vp run infra#state:bootstrap   # alchemy state bootstrap --backend aws
+   $A state bootstrap --backend aws --profile prod
+   $A provider aws bootstrap --aws-profile personal-prod --region eu-central-1
    ```
 
-2. **Deploy the bootstrap stack.** Needs the budget alert email in the environment.
+2. **Deploy the bootstrap stack.** Note the four nameservers it prints.
 
    ```bash
-   BUDGET_EMAIL=<you@example.com> vp run infra#deploy:bootstrap
+   $A deploy src/bootstrap.ts --stage prod --profile prod
    ```
-
-   Note the hosted zone's four nameservers and the `github-deploy-prod` role ARN from the output.
 
 3. **Point the domain at the zone.** The registration lives in `personal-management`.
 
@@ -62,22 +70,33 @@ export AWS_PROFILE=personal-prod AWS_REGION=eu-central-1
      --nameservers Name=<ns-1> Name=<ns-2> Name=<ns-3> Name=<ns-4>
    ```
 
-   Wait until `dig NS fullstackaws.dev +short` returns the new nameservers before the first app deploy; ACM validation depends on it.
+   Wait until `dig SOA fullstackaws.dev +short @8.8.8.8` shows one of the new nameservers before the first app deploy; certificate validation depends on it.
 
-4. **Set up GitHub** with `gh`:
-   - create the public repo `christianstamati/alchemy-stack-test` and push `main`
-   - create the `production` environment, with deployment branches limited to `main`
-   - set environment variables `AWS_ROLE_ARN`, `AWS_REGION=eu-central-1` and `ALERT_EMAIL`
-   - create the `main` ruleset: PRs only, required checks (`vp check`, `vp test`), 0 approvals, squash only, no bypass
+4. **Set up GitHub** with `gh` (done for `christianstamati/alchemy-stack-test`):
+   - public repo; squash merges only; delete branches after merge
+   - environment `production`, deployable from `main` only, with variables `AWS_ROLE_ARN` (the bootstrap output) and `AWS_REGION=eu-central-1`
+   - ruleset `main`: no deletion or force push, PRs required (0 approvals, squash only), required status check `check`, no bypass
 
-5. **First deploy.** Merge the first PR into `main`; CI deploys the app stack.
+5. **First deploy.** Merge a PR into `main`; CI deploys the app stack.
+
+## Getting alerts
+
+The `prod-alerts` topic has no subscriber until you add one. To get email:
+
+```bash
+aws sns subscribe --profile personal-prod --region eu-central-1 \
+  --topic-arn arn:aws:sns:eu-central-1:807128272793:prod-alerts \
+  --protocol email --notification-endpoint <your address>
+```
+
+Then confirm the subscription from the email AWS sends.
 
 ## Accessing prod Convex
 
 Get the admin key (requires `ProdAdmin`):
 
 ```bash
-aws ssm get-parameter --profile personal-prod \
+aws ssm get-parameter --profile personal-prod --region eu-central-1 \
   --name /convex/prod/admin-key --with-decryption \
   --query Parameter.Value --output text
 ```
@@ -125,22 +144,21 @@ git fetch origin
 git switch --detach origin/main
 git status --porcelain            # must print nothing
 vp install
-AWS_PROFILE=personal-prod AWS_REGION=eu-central-1 \
-  ALERT_EMAIL=<alert email> \
-  vp run infra#deploy             # alchemy deploy --stage prod
+cd infra
+AWS_REGION=eu-central-1 $A deploy src/app.ts --stage prod --profile prod
 ```
 
 Afterwards, note in the relevant PR or issue that a manual deploy happened and why.
 
 ## Upgrading the Convex backend
 
-The image is pinned to `ghcr.io/convex/convex-backend:latest@sha256:<digest>` in `src/app.ts`. There is no scheduled upgrade. If you do upgrade:
+The image is pinned to `ghcr.io/convex/convex-backend:latest@sha256:<digest>` in `src/config.ts`. There is no scheduled upgrade. If you do upgrade:
 
 1. Read the Convex release notes between the current and new versions.
-2. Take a manual RDS snapshot (find the instance id in the RDS console or `aws rds describe-db-instances`):
+2. Take a manual RDS snapshot (find the instance id with `aws rds describe-db-instances --profile personal-prod`):
 
    ```bash
-   aws rds create-db-snapshot --profile personal-prod \
+   aws rds create-db-snapshot --profile personal-prod --region eu-central-1 \
      --db-instance-identifier <instance-id> \
      --db-snapshot-identifier pre-convex-upgrade-$(date +%Y%m%d)
    ```
@@ -149,15 +167,19 @@ The image is pinned to `ghcr.io/convex/convex-backend:latest@sha256:<digest>` in
 
 ## Backups and restore
 
-- AWS Backup takes a daily RDS snapshot, kept 14 days.
+- AWS Backup takes a daily RDS snapshot at 03:00 UTC, kept 14 days, in the stack's backup vault.
 - Convex file storage is not backed up.
-- A restore creates a **new** RDS instance; it doesn't overwrite the current one. The procedure for pointing Convex at a restored instance is still to be written, once the stack exists and has been tested against a real restore.
+- A restore creates a **new** RDS instance; it doesn't overwrite the current one. The procedure for pointing Convex at a restored instance is still to be written and tested.
 
 ## Monitoring and cost
 
-- Alarms go by email (SNS topic, address from `ALERT_EMAIL`): ECS running tasks < 1, unhealthy load balancer target or 5xx responses, RDS CPU > 80% or free storage < 2 GiB, web Lambda errors.
+- Alarms publish to `prod-alerts`:
+  - Convex backend has no running task (5 minutes)
+  - Convex backend, or its load balancer, returns 10+ 5xx responses in 5 minutes
+  - RDS CPU above 80% for 15 minutes, or free storage below 2 GiB
+  - web Lambda has 5+ errors in 5 minutes
 - Logs for the Convex task and the web Lambda are kept 30 days.
-- AWS Budget on `personal-prod`: $150/month, email at 80% and 100% actual and 100% forecast.
+- AWS Budget `prod-monthly`: $150/month, alerting at 80% and 100% actual and 100% forecast.
 
 Approximate monthly cost (estimates, before traffic):
 

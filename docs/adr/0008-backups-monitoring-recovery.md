@@ -17,12 +17,12 @@
 **Monitoring:**
 
 - CloudWatch Logs for the Convex task and the web Lambda are kept for 30 days (app stack).
-- CloudWatch alarms send to one SNS email topic (app stack, email from `ALERT_EMAIL`):
+- CloudWatch alarms (app stack) publish to the SNS topic `prod-alerts` (bootstrap stack). The topic has no subscriber by default; subscribe an address by hand (see `infra/README.md`), so no personal address lives in the repo or in CI:
   - the ECS service is running fewer than 1 task
-  - the load balancer target is unhealthy, or returns 5xx responses
+  - the Convex backend, or the load balancer itself, returns 10+ 5xx responses in 5 minutes
   - RDS CPU above 80%, or free storage below 2 GiB
   - web Lambda errors
-- An AWS Budget on `personal-prod` of $150/month, alerting by email at 80% and 100% actual and 100% forecast (bootstrap stack).
+- An AWS Budget on `personal-prod` of $150/month, alerting through `prod-alerts` at 80% and 100% actual and 100% forecast (bootstrap stack).
 - No synthetic uptime checks.
 
 **Recovery:**

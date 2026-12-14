@@ -24,7 +24,7 @@ The OIDC trust in Alchemy's CI guide (`repo:<owner>/<repo>:*`) would let any wor
 
 - A GitHub Environment `production`, deployable only from `main`.
 - The deploy workflow runs on push to `main` with `environment: production` and a `concurrency` group. It runs `alchemy deploy --stage prod`. There is no manual approval; the merge is the gate.
-- `AWS_ROLE_ARN`, `AWS_REGION` and `ALERT_EMAIL` are variables on the `production` environment.
+- `AWS_ROLE_ARN` and `AWS_REGION` are variables on the `production` environment.
 
 **CI role:** `github-deploy-prod` in `personal-prod`, created by the bootstrap stack.
 
@@ -41,5 +41,6 @@ GitHub-side setup (repo, environment, ruleset, variables) is done with the `gh` 
 - A PR workflow, a fork, or any job without the `production` environment can't assume the prod role.
 - CI can manage the app but not its own foundations or its own permissions.
 - A bad merge can still do anything else in the account; the account holds only prod, which limits the damage.
+- The guardrail stops accidents, not a hostile workflow: with `AdministratorAccess`, CI could create a different role and use that.
 - The code is public.
 - Moving to an organization is needed before access can be limited to a subset of collaborators.
