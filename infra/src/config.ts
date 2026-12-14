@@ -9,6 +9,14 @@ export const REGION = "eu-central-1"
 export const DOMAIN = "fullstackaws.dev"
 
 export const GITHUB_REPO = "christianstamati/alchemy-stack-test"
+/**
+ * The repo's OIDC `sub` prefix. GitHub uses immutable subjects for this repo,
+ * which pin the owner and repo IDs, so a renamed or re-created repo with the
+ * same name doesn't inherit the trust. Read it with:
+ *   gh api repos/christianstamati/alchemy-stack-test/actions/oidc/customization/sub
+ */
+export const GITHUB_OIDC_SUBJECT_PREFIX =
+  "repo:christianstamati@48362853/alchemy-stack-test@1496489611"
 export const GITHUB_ENVIRONMENT = "production"
 export const GITHUB_OIDC_HOST = "token.actions.githubusercontent.com"
 
