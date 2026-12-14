@@ -1,0 +1,31 @@
+{
+  "name": "@workspace/backend",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "convex dev",
+    "setup": "CONVEX_AGENT_MODE=anonymous convex dev --once",
+    "codegen": "convex codegen",
+    "test": "vp test",
+    "typecheck": "tsc --noEmit -p convex"
+  },
+  "exports": {
+    "./api": {
+      "types": "./convex/_generated/api.d.ts",
+      "default": "./convex/_generated/api.js"
+    },
+    "./dataModel": {
+      "types": "./convex/_generated/dataModel.d.ts"
+    }
+  },
+  "dependencies": {
+    "convex": "^1.51.2"
+  },
+  "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
+    "convex-test": "^0.0.76",
+    "typescript": "^6.0.2",
+    "vite-plus": "catalog:"
+  }
+}

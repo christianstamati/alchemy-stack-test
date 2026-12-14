@@ -3,24 +3,32 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "build": "turbo build",
-    "dev": "turbo dev",
-    "lint": "turbo lint",
-    "format": "turbo format",
-    "typecheck": "turbo typecheck"
+    "setup": "vp run @workspace/backend#setup",
+    "dev": "vp run -r --parallel dev",
+    "build": "vp run -r --cache build",
+    "lint": "vp lint",
+    "format": "vp fmt",
+    "typecheck": "vp run -r --cache typecheck",
+    "prepare": "vp config"
   },
   "devDependencies": {
-    "prettier": "^3.10.1",
-    "prettier-plugin-tailwindcss": "^0.8.1",
-    "turbo": "^2.11.13",
-    "typescript": "^6.0.2"
+    "typescript": "^6.0.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
-  "packageManager": "npm@11.21.3",
+  "packageManager": "bun@1.4.5",
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
   },
   "workspaces": [
     "apps/*",
     "packages/*"
-  ]
+  ],
+  "overrides": {
+    "vite": "catalog:"
+  },
+  "catalog": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vite-plus": "1.10.0"
+  }
 }
