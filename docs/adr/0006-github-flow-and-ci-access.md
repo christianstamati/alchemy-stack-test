@@ -28,7 +28,7 @@ The OIDC trust in Alchemy's CI guide (`repo:<owner>/<repo>:*`) would let any wor
 
 **CI role:** `github-deploy-prod` in `personal-prod`, created by the bootstrap stack.
 
-- Trust: GitHub's OIDC provider, only for `sub = repo:christianstamati/alchemy-stack-test:environment:production` and `aud = sts.amazonaws.com`.
+- Trust: GitHub's OIDC provider, only for `sub = repo:christianstamati@48362853/alchemy-stack-test@1496489611:environment:production` and `aud = sts.amazonaws.com`. GitHub issues immutable subjects for this repo, which include the owner and repo IDs, so a renamed or re-created repo with the same name gets no access.
 - Permissions: `AdministratorAccess`, plus an inline **deny** on changing or deleting the bootstrap resources:
   - the `alchemy-state` table, its S3 bucket, and the `alias/alchemy-state` KMS key (including key deletion and policy changes)
   - the `fullstackaws.dev` hosted zone itself (record changes stay allowed)

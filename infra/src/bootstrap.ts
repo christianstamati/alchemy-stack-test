@@ -16,6 +16,7 @@ import {
   DOMAIN,
   GITHUB_ENVIRONMENT,
   GITHUB_OIDC_HOST,
+  GITHUB_OIDC_SUBJECT_PREFIX,
   GITHUB_REPO,
   REGION,
   STATE_KEY_ALIAS,
@@ -100,7 +101,7 @@ export default Alchemy.Stack(
             Condition: {
               StringEquals: {
                 [`${GITHUB_OIDC_HOST}:aud`]: "sts.amazonaws.com",
-                [`${GITHUB_OIDC_HOST}:sub`]: `repo:${GITHUB_REPO}:environment:${GITHUB_ENVIRONMENT}`,
+                [`${GITHUB_OIDC_HOST}:sub`]: `${GITHUB_OIDC_SUBJECT_PREFIX}:environment:${GITHUB_ENVIRONMENT}`,
               },
             },
           },
