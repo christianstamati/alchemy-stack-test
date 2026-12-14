@@ -22,7 +22,7 @@ Self-host Convex in `personal-prod` using `Convex.Platform` and `Convex.Backend`
 ## Consequences
 
 - All prod data stays in our account.
-- We own upgrades, backups and capacity (see [0007](0007-single-deploy-and-convex-image.md) and [0008](0008-backups-monitoring-recovery.md)).
+- We own upgrades, backups and capacity (see [0007](0007-single-deploy-and-convex-image.md), [0008](0008-backups-monitoring-recovery.md) and [0009](0009-defer-backups-and-alarms.md)).
 - RDS is single-AZ by design: `Convex.Platform` places it in the backend's availability zone for latency and exposes no Multi-AZ option. An AZ outage takes prod down.
 - Fixed cost is roughly $100/month (NAT ~$35, ALB ~$20, Fargate ~$30, RDS ~$15). These are estimates.
 - Both sizes can be raised later with a redeploy. Resizing RDS causes a short outage.
