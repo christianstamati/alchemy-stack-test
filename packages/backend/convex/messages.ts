@@ -54,3 +54,27 @@ export const remove = mutation({
     return null
   },
 })
+
+/**
+ * Deletes every message whose body contains `text`, ignoring case, whoever
+ * wrote it. Returns how many it deleted. Used by apps/admin; there is no auth
+ * yet, so anyone with the Convex URL can call it (ADR 0012).
+ */
+export const removeMatching = mutation({
+  args: { text: v.string() },
+  returns: v.number(),
+  handler: async (ctx, args) => {
+    const needle = args.text.trim().toLowerCase()
+    if (needle.length === 0) {
+      throw new ConvexError("Text to match is required")
+    }
+    let deleted = 0
+    for await (const message of ctx.db.query("messages")) {
+      if (message.body.toLowerCase().includes(needle)) {
+        await ctx.db.delete(message._id)
+        deleted++
+      }
+    }
+    return deleted
+  },
+})

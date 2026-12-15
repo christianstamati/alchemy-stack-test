@@ -103,6 +103,46 @@ describe("messages", () => {
     expect(await t.query(api.messages.list, {})).toEqual([])
   })
 
+  test("removeMatching deletes every message containing the text, from any author, ignoring case", async () => {
+    const t = convexTest(schema, modules)
+    await t.mutation(api.messages.send, {
+      author: "Sarah",
+      body: "Buy SPAM now",
+    })
+    await t.mutation(api.messages.send, {
+      author: "Tom",
+      body: "more spam here",
+    })
+    await t.mutation(api.messages.send, { author: "Tom", body: "Hello!" })
+
+    expect(
+      await t.mutation(api.messages.removeMatching, { text: "Spam" })
+    ).toBe(2)
+    expect(await t.query(api.messages.list, {})).toMatchObject([
+      { author: "Tom", body: "Hello!" },
+    ])
+  })
+
+  test("removeMatching returns 0 and deletes nothing when no message matches", async () => {
+    const t = convexTest(schema, modules)
+    await t.mutation(api.messages.send, { author: "Sarah", body: "Hi!" })
+
+    expect(
+      await t.mutation(api.messages.removeMatching, { text: "spam" })
+    ).toBe(0)
+    expect(await t.query(api.messages.list, {})).toHaveLength(1)
+  })
+
+  test("removeMatching rejects empty or whitespace-only text, which would match everything", async () => {
+    const t = convexTest(schema, modules)
+    await t.mutation(api.messages.send, { author: "Sarah", body: "Hi!" })
+
+    await expect(
+      t.mutation(api.messages.removeMatching, { text: "  " })
+    ).rejects.toThrow("Text to match is required")
+    expect(await t.query(api.messages.list, {})).toHaveLength(1)
+  })
+
   test("send rejects arguments that fail validation", async () => {
     const t = convexTest(schema, modules)
     await expect(

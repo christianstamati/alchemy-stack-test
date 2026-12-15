@@ -15,5 +15,6 @@ Each record captures one decision: the context, what we chose, and what it costs
 | [0009](0009-defer-backups-and-alarms.md)                  | Defer backups and alarms                         | Accepted                        |
 | [0010](0010-teardown-switch-and-default-log-retention.md) | Teardown switch, default log retention           | Accepted                        |
 | [0011](0011-stack-layout-and-prod-stage-guard.md)         | Stack layout, prod-only stage guard              | Accepted                        |
+| [0012](0012-admin-app-without-auth.md)                    | Admin app, deployed without auth                 | Accepted                        |
 
 The operational procedures that follow from these decisions are in [`infra/README.md`](../../infra/README.md).
