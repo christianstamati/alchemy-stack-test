@@ -1,6 +1,6 @@
 # 0004. Alchemy 2.0 beta, pinned, with AWS state in prod
 
-- Status: Accepted
+- Status: Partly superseded by [0011](0011-stack-layout-and-prod-stage-guard.md): the stacks now live in `infra/stacks/`, the units in `infra/src/`. Everything else stands.
 - Date: 2026-12-14
 
 ## Context

@@ -16,17 +16,22 @@ Infrastructure for prod, written with [Alchemy](https://alchemy.run) `2.0.0-beta
 | Convex admin key    | SSM SecureString `/convex/prod/admin-key`                          |
 | Alerts              | SNS topic `prod-alerts` (budget only, for now)                     |
 
-Files:
+Files. `stacks/` holds the two composition roots (name, providers, state, outputs); `src/` holds the units they wire together.
 
+- `stacks/bootstrap.ts`: the `Bootstrap` stack. Deployed by a human, rarely.
+- `stacks/app.ts`: the `App` stack. Deployed by CI on every merge to `main`.
 - `src/config.ts`: account, domain, names and the pinned Convex image, shared by both stacks.
-- `src/bootstrap.ts`: hosted zone, alerts topic, GitHub OIDC provider, `github-deploy-prod` role with its deny guardrail, AWS Budget. Deployed by a human, rarely.
-- `src/app.ts`: Convex platform, backend and functions, web app, admin key parameter. Deployed by CI on every merge to `main`.
+- `src/stage.ts`: the prod-only guard both stacks run first. Any stage other than `prod`, including Alchemy's `live_<user>` default when `--stage` is missing, fails before a resource is planned.
+- `src/teardown.ts`: the `ALLOW_DESTROY` switch.
+- `src/paths.ts`: repo paths anchored to the file, so the stacks run from any directory.
+- Bootstrap units: `src/Zone.ts` (hosted zone), `src/Alerts.ts` (alerts topic, AWS Budget), `src/GitHubDeploy.ts` (GitHub OIDC provider, `github-deploy-prod` role with its deny guardrail).
+- App units: `src/Convex.ts` (Convex platform, backend, admin key parameter, functions), `src/Website.ts` (web app).
 
 ## Normal flow
 
 1. Develop locally against local Convex (`vp run dev`).
 2. Open a PR. The `check` job (`vp check`, `vp test`) must pass.
-3. Squash-merge into `main`. The `Deploy` workflow runs `alchemy deploy src/app.ts --stage prod` in the `production` environment.
+3. Squash-merge into `main`. The `Deploy` workflow runs `alchemy deploy stacks/app.ts --stage prod` in the `production` environment.
 
 Nobody deploys the app stack by hand, except under [break-glass](#break-glass-deploy).
 
@@ -58,7 +63,7 @@ Already done for this account on 2026-12-14. Kept here to rebuild from scratch.
 2. **Deploy the bootstrap stack.** Note the four nameservers it prints.
 
    ```bash
-   $A deploy src/bootstrap.ts --stage prod --profile prod
+   $A deploy stacks/bootstrap.ts --stage prod --profile prod
    ```
 
 3. **Point the domain at the zone.** The registration lives in `personal-management`.
@@ -145,22 +150,22 @@ git switch --detach origin/main
 git status --porcelain            # must print nothing
 vp install
 cd infra
-AWS_REGION=eu-central-1 $A deploy src/app.ts --stage prod --profile prod
+AWS_REGION=eu-central-1 $A deploy stacks/app.ts --stage prod --profile prod
 ```
 
 Afterwards, note in the relevant PR or issue that a manual deploy happened and why.
 
 ## Tearing down and rebuilding the app stack
 
-Deletes all prod data (database, buckets, the admin key) and everything in `src/app.ts`. The bootstrap stack (zone, deploy role, budget, alerts topic) and the state store stay. Run from a clean checkout of `origin/main`, as for break-glass.
+Deletes all prod data (database, buckets, the admin key) and everything in the `App` stack. The bootstrap stack (zone, deploy role, budget, alerts topic) and the state store stay. Run from a clean checkout of `origin/main`, as for break-glass.
 
 ```bash
 cd infra
 export AWS_REGION=eu-central-1
 # 1. Lift deletion protection on the database and allow non-empty buckets to go.
-ALLOW_DESTROY=1 $A deploy src/app.ts --stage prod --profile prod --yes
+ALLOW_DESTROY=1 $A deploy stacks/app.ts --stage prod --profile prod --yes
 # 2. Delete the stack.
-ALLOW_DESTROY=1 $A destroy src/app.ts --stage prod --profile prod --yes
+ALLOW_DESTROY=1 $A destroy stacks/app.ts --stage prod --profile prod --yes
 ```
 
 To rebuild, run the `Deploy` workflow on `main` (`gh workflow run deploy.yml --ref main`) or merge any PR. The new backend starts with an empty database and a new admin key.
