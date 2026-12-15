@@ -38,4 +38,4 @@ jobs:
           role-duration-seconds: 3600
       - name: Deploy
         working-directory: infra
-        run: ./node_modules/.bin/alchemy deploy src/app.ts --stage prod --yes --no-input
+        run: ./node_modules/.bin/alchemy deploy stacks/app.ts --stage prod --yes --no-input

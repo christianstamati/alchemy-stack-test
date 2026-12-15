@@ -7,9 +7,9 @@
     "typecheck": "tsc --noEmit",
     "state:bootstrap": "alchemy state bootstrap --backend aws",
     "provider:bootstrap": "alchemy provider aws bootstrap",
-    "deploy:bootstrap": "alchemy deploy src/bootstrap.ts --stage prod",
-    "plan": "alchemy plan src/app.ts --stage prod",
-    "deploy": "alchemy deploy src/app.ts --stage prod"
+    "deploy:bootstrap": "alchemy deploy stacks/bootstrap.ts --stage prod",
+    "plan": "alchemy plan stacks/app.ts --stage prod",
+    "deploy": "alchemy deploy stacks/app.ts --stage prod"
   },
   "dependencies": {
     "@alchemy.run/aws": "2.0.0-beta.88",
