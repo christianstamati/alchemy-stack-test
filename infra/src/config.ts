@@ -7,6 +7,7 @@ export const ACCOUNT_ID = "807128272793"
 export const REGION = "eu-central-1"
 
 export const DOMAIN = "fullstackaws.dev"
+export const ADMIN_DOMAIN = `admin.${DOMAIN}`
 
 export const GITHUB_REPO = "christianstamati/alchemy-stack-test"
 /**

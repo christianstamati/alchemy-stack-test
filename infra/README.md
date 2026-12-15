@@ -11,6 +11,7 @@ Infrastructure for prod, written with [Alchemy](https://alchemy.run) `2.0.0-beta
 | CI access           | Role `github-deploy-prod`, GitHub environment `production` only    |
 | Alchemy state       | DynamoDB `alchemy-state` + S3 + KMS `alias/alchemy-state`, in prod |
 | Web app             | `https://fullstackaws.dev` (CloudFront → Lambda + S3)              |
+| Admin app           | `https://admin.fullstackaws.dev` (same setup, no auth: ADR 0012)   |
 | Convex API          | `https://cloud.fullstackaws.dev`                                   |
 | Convex HTTP actions | `https://site.fullstackaws.dev`                                    |
 | Convex admin key    | SSM SecureString `/convex/prod/admin-key`                          |
@@ -25,7 +26,7 @@ Files. `stacks/` holds the two composition roots (name, providers, state, output
 - `src/teardown.ts`: the `ALLOW_DESTROY` switch.
 - `src/paths.ts`: repo paths anchored to the file, so the stacks run from any directory.
 - Bootstrap units: `src/Zone.ts` (hosted zone), `src/Alerts.ts` (alerts topic, AWS Budget), `src/GitHubDeploy.ts` (GitHub OIDC provider, `github-deploy-prod` role with its deny guardrail).
-- App units: `src/Convex.ts` (Convex platform, backend, admin key parameter, functions), `src/Website.ts` (web app).
+- App units: `src/Convex.ts` (Convex platform, backend, admin key parameter, functions), `src/Website.ts` (a TanStack Start site; the stack uses it for `apps/web` as `Website` and `apps/admin` as `AdminWebsite`).
 
 ## Normal flow
 
